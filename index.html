@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pikado Trening</title>
+<style>
+:root{
+  --bg-color:#0f172a;
+  --box-bg:rgba(30,41,59,0.92);
+  --card-bg:rgba(15,23,42,0.88);
+  --border-col:#334155;
+  --accent:#ef4444;
+  --bg-image:none;
+}
+body.theme-board{
+  --bg-color:#0b2419;
+  --box-bg:rgba(15,46,32,0.93);
+  --card-bg:rgba(7,26,18,0.90);
+  --border-col:#1f5c3f;
+  --accent:#dc2626;
+}
+body.has-custom-bg{
+  --box-bg:rgba(15,23,42,0.82);
+  --card-bg:rgba(2,6,23,0.82);
+}
+body{
+  margin:0;
+  padding:12px;
+  font-family:sans-serif;
+  background-color:var(--bg-color);
+  background-image:var(--bg-image);
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
+  color:#f8fafc;
+  min-height:100vh;
+}
+.box{
+  max-width:430px;
+  margin:0 auto;
+  background:var(--box-bg);
+  border:2px solid var(--border-col);
+  border-radius:14px;
+  padding:14px;
+  box-shadow:0 10px 25px rgba(0,0,0,0.45);
+}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border-bottom:2px solid var(--accent);padding-bottom:8px;gap:6px}
+.title{font-weight:bold;font-size:15px;color:#fbbf24}
+.timer{background:#334155;padding:5px 10px;border-radius:99px;font-weight:bold;white-space:nowrap}
+.timer.on{background:#15803d;color:#fff}
+.row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+input{flex:1;min-width:120px;padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:14px}
+select{padding:8px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:13px;font-weight:bold}
+button{padding:9px 8px;border:0;border-radius:8px;background:#475569;color:#fff;font-weight:bold;font-size:13px;cursor:pointer}
+.lvls{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px}
+.lvls .act{background:#2563eb}
+.card{background:var(--card-bg);border-left:4px solid #22c55e;border-radius:10px;padding:12px;text-align:center;margin-bottom:10px}
+.card.setup-mode{border-left-color:#38bdf8}
+.big{font-size:28px;font-weight:bold;margin:4px 0}
+.status-txt{font-size:16px;font-weight:bold;min-height:20px;margin-top:2px}
+.throws{color:#fbbf24;font-weight:bold;margin-top:4px;font-size:13px}
+.ans{background:var(--card-bg);border:1px solid #334155;border-radius:8px;padding:9px;text-align:center;font-size:18px;font-weight:bold;color:#38bdf8;margin-bottom:8px}
+.mods{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:6px}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px}
+.actrow{display:grid;grid-template-columns:1fr 2fr;gap:6px}
+.okbtn{background:#16a34a;font-size:15px}
+.krenibtn{background:#059669;padding:8px 14px}
+.panel{display:none;background:var(--card-bg);border-radius:10px;padding:12px;margin-bottom:10px}
+.panel.show{display:block}
+.fb{margin-top:10px;padding:9px;border-radius:8px;background:var(--card-bg);border-left:4px solid #94a3b8;font-size:13px;line-height:1.45}
+.hide{display:none}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:5px;text-align:left;border-bottom:1px solid #1e293b}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <div id="appTitle" class="title">PIKADO TRENING</div>
+    <div id="hud">Skor: 0 | Niz: 0</div>
+    <div id="sat" class="timer">30s</div>
+  </div>
+
+  <div class="row">
+    <input id="nick" type="text" maxlength="16" placeholder="Nadimak...">
+    <select id="langSel" aria-label="Language" onchange="setLang(this.value)">
+      <option value="hr">HR</option>
+      <option value="en">EN</option>
+      <option value="de">DE</option>
+    </select>
+    <button id="btnStyle" type="button" style="background:#d97706" onclick="openTab('style')">Izgled</button>
+    <button id="btnLb" type="button" style="background:#7c3aed" onclick="openTab('lb')">Rang-lista</button>
+    <button id="btnRules" type="button" style="background:#0284c7" onclick="openTab('rules')">Pravila</button>
+  </div>
+
+  <div class="lvls">
+    <button id="b-amater" class="act" type="button" onclick="setLvl('amater')">Amater (30s)</button>
+    <button id="b-semi" type="button" onclick="setLvl('semi')">Semi-Pro (20s)</button>
+    <button id="b-pro" type="button" onclick="setLvl('pro')">Pro (15s)</button>
+  </div>
+
+  <div id="stylePanel" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong id="styleTitle">Izgled i pozadina</strong>
+      <button id="btnBackStyle" type="button" onclick="openTab('game')">Nazad</button>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <button id="themeDarkBtn" type="button" style="flex:1;background:#1e293b;border:1px solid #475569" onclick="applyTheme('dark')">Tamna tema</button>
+      <button id="themeBoardBtn" type="button" style="flex:1;background:#14532d;border:1px solid #22c55e" onclick="applyTheme('board')">Ploča (zelena)</button>
+    </div>
+    <div style="margin-bottom:8px">
+      <label for="bgFileInput" id="pickImgLabel" style="display:block;font-size:13px;margin-bottom:6px;color:#cbd5e1">Odaberi svoju pozadinsku sliku s uređaja:</label>
+      <input id="bgFileInput" type="file" accept="image/*" style="width:100%;box-sizing:border-box" onchange="handleBgFile(this)">
+    </div>
+    <button id="clearImgBtn" type="button" style="width:100%;background:#991b1b" onclick="clearCustomBg()">Ukloni pozadinsku sliku</button>
+  </div>
+
+  <div id="lbPanel" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px">
+      <strong id="lbTitle">Rang-lista — Amater</strong>
+      <div style="display:flex;gap:6px">
+        <button id="btnResetLb" type="button" style="background:#991b1b" onclick="clearBoardLvl()">Reset liste</button>
+        <button id="btnBackLb" type="button" onclick="openTab('game')">Nazad</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>#</th><th id="thPlayer">Igrač</th><th id="thScore">Skor</th><th id="thStreak">Niz</th></tr></thead>
+      <tbody id="lbRows"></tbody>
+    </table>
+  </div>
+
+  <div id="rulesPanel" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong id="rulesTitle">Pravila i bodovanje</strong>
+      <button id="btnBackRules" type="button" onclick="openTab('game')">Nazad</button>
+    </div>
+    <div id="rulesBody" style="font-size:13px;line-height:1.5"></div>
+  </div>
+
+  <div id="gameBox">
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:#cbd5e1;margin-bottom:8px">
+      <span id="qInfo">Pitanje: 1 / 20</span>
+      <span id="stageInfo">Zagrijavanje</span>
+    </div>
+
+    <div id="startBox" style="display:flex;justify-content:space-between;align-items:center;background:var(--card-bg);padding:8px 10px;border-radius:8px;margin-bottom:10px">
+      <span id="startHint" style="font-size:13px">Klikni <strong>Kreni</strong> za start tajmera</span>
+      <button id="btnStart" class="krenibtn" type="button" onclick="startClock()">Kreni</button>
+    </div>
+
+    <div id="scoreCard" class="card">
+      <div id="startLabel" style="font-size:12px;color:#94a3b8">POČETNI SKOR</div>
+      <div id="startVal" class="big">120</div>
+      <div id="rezultatOznaka" class="status-txt"></div>
+      <div id="thrownRow" class="throws"><span id="thrownLabel">Bačeno</span>: <span id="thrownVal">T20, T18, 16</span></div>
+    </div>
+
+    <div id="ansBox" class="ans">—</div>
+
+    <div class="mods">
+      <button id="mS" style="outline:2px solid #fbbf24" type="button" onclick="pickMod('')">Single</button>
+      <button id="mT" style="background:#1d4ed8" type="button" onclick="pickMod('T')">Triple</button>
+      <button id="mD" style="background:#b45309" type="button" onclick="pickMod('D')">Double</button>
+      <button style="background:#334155" type="button" onclick="addD('25')">25</button>
+      <button style="background:#b91c1c" type="button" onclick="addD('BULL')">BULL</button>
+    </div>
+
+    <div class="nums">
+      <button type="button" onclick="addN(1)">1</button><button type="button" onclick="addN(2)">2</button><button type="button" onclick="addN(3)">3</button><button type="button" onclick="addN(4)">4</button><button type="button" onclick="addN(5)">5</button>
+      <button type="button" onclick="addN(6)">6</button><button type="button" onclick="addN(7)">7</button><button type="button" onclick="addN(8)">8</button><button type="button" onclick="addN(9)">9</button><button type="button" onclick="addN(10)">10</button>
+      <button type="button" onclick="addN(11)">11</button><button type="button" onclick="addN(12)">12</button><button type="button" onclick="addN(13)">13</button><button type="button" onclick="addN(14)">14</button><button type="button" onclick="addN(15)">15</button>
+      <button type="button" onclick="addN(16)">16</button><button type="button" onclick="addN(17)">17</button><button type="button" onclick="addN(18)">18</button><button type="button" onclick="addN(19)">19</button><button type="button" onclick="addN(20)">20</button>
+    </div>
+
+    <div class="actrow">
+      <button id="btnClear" type="button" onclick="clrD()">Obriši</button>
+      <button id="btnConfirm" class="okbtn" type="button" onclick="sendD()">Potvrdi</button>
+    </div>
+
+    <div id="fb" class="fb">Spreman. Pritisni <strong>Kreni</strong> kad želiš pokrenuti tajmer.</div>
+  </div>
+</div>
+
+<script>
+var STORAGE_KEY="pikado_trening_boards_v1";
+var PREFS_KEY="pikado_trening_prefs_v1";
+var BG_KEY="pikado_trening_bg_v1";
+var BOGEY_NUMS={169:1,168:1,166:1,165:1,163:1,162:1,159:1};
+
+var I18N={
+  hr:{
+    docTitle:"Pikado Trening",
+    appTitle:"PIKADO TRENING",
+    hud:"Skor: {pts} | Niz: {streak}",
+    nickPh:"Nadimak...",
+    defaultPlayer:"Igrač 1",
+    btnStyle:"Izgled",
+    btnLb:"Rang-lista",
+    btnRules:"Pravila",
+    btnBack:"Nazad",
+    btnResetLb:"Reset liste",
+    lbTitle:"Rang-lista — {lvl}",
+    noScores:"Nema rezultata",
+    thPlayer:"Igrač",
+    thScore:"Skor",
+    thStreak:"Niz",
+    styleTitle:"Izgled i pozadina",
+    themeDark:"Tamna tema",
+    themeBoard:"Ploča (zelena)",
+    pickImg:"Odaberi svoju pozadinsku sliku s uređaja:",
+    clearImg:"Ukloni pozadinsku sliku",
+    bgRemoved:"Pozadinska slika je uklonjena.",
+    bgSet:"Pozadinska slika je postavljena.",
+    bgErr:"Nije uspjelo učitavanje slike.",
+    rulesTitle:"Pravila i bodovanje",
+    rulesHtml:"• 20 pitanja po rundi: izlazi <strong>40–170</strong> + <strong>Setup do 250</strong> u završnici.<br>• Kod izlaza (40–170): oduzmi bačene strelice od početnog skora i zatvori na <strong>Double (D1–D20)</strong> ili <strong>BULL (50)</strong>.<br>• Kod <strong>Setup do 250</strong> (171–250): unesi strelice da se spustiš na valjan izlaz <strong>≤ 170</strong> bez bogey broja (169, 168, 166, 165, 163, 162, 159).<br>• Bodovi: <strong>10</strong> osnovno + polovina preostalih sekundi + bonus faze, pomnoženo nivoom (Amater ×1, Semi-Pro ×1.5, Pro ×2).",
+    qInfo:"Pitanje: {cur} / 20",
+    stageEasy:"Zagrijavanje",
+    stageMid:"Srednji nivo",
+    stageHard:"Napredni nivo",
+    stageFinish:"Završnica",
+    startHint:"Klikni <strong>Kreni</strong> za start tajmera",
+    btnStart:"Kreni",
+    startLabel:"POČETNI SKOR",
+    setupStartLabel:"SETUP DO 250 (OSTATAK)",
+    thrownLabel:"Bačeno",
+    setupGoalText:"Spusti se na izlaz ≤ 170 (bez bogey broja)",
+    btnClear:"Obriši",
+    btnConfirm:"Potvrdi",
+    readyFb:"Spreman. Pritisni <strong>Kreni</strong> kad želiš pokrenuti tajmer.",
+    clockStarted:"Tajmer pokrenut ({sec}s).",
+    okWord:"TOČNO",
+    errWord:"NETOČNO",
+    timeUp:"Isteklo vrijeme!",
+    roundDone:"Runda 20/20 gotova! Ukupni skor: <strong>{pts}</strong>, najduži niz: <strong>{best}</strong>. Nova runda ima nove kombinacije — klikni <strong>Kreni</strong> za start.",
+    correctFb:"Točno! Ostalo {rem}, izlaz {darts} (+{add}).",
+    correctSetupFb:"Odličan setup! Sa {start} si se spustio za {sum} ({darts}) na čist izlaz <strong>{left}</strong> (+{add}).",
+    wrongSum:"Nije točno! Tvoj unos daje {sum}, a preostalo je {rem}.",
+    wrongFin:"Nije točno! Zbroj je {sum}, ali zadnja strelica mora biti Double ili BULL.",
+    wrongDetail:"<br>Točan račun: <strong>{start} - {thrownSum} = {rem}</strong>. Valjan izlaz: <strong>{ex}</strong>.",
+    setupErrHigh:"Nije točno! Sa {start} si ubacio {sum}, pa je ostalo <strong>{left}</strong> (mora biti ≤ 170 da imaš izlaz).",
+    setupErrBogey:"Nije točno! Sa {start} si ubacio {sum}, pa je ostao bogey broj <strong>{left}</strong> (nema izlaza u 3 strelice).",
+    setupErrLow:"Nije točno! Sa {start} si ubacio {sum}, pa je ostalo <strong>{left}</strong> (neispravan ostatak).",
+    setupDetail:"<br>Primjer dobrog spuštanja: <strong>{ex}</strong> (ostaje <strong>{target}</strong> za izlaz)."
+  },
+  en:{
+    docTitle:"Darts Checkout Trainer",
+    appTitle:"DARTS TRAINER",
+    hud:"Score: {pts} | Streak: {streak}",
+    nickPh:"Nickname...",
+    defaultPlayer:"Player 1",
+    btnStyle:"Style",
+    btnLb:"Leaderboard",
+    btnRules:"Rules",
+    btnBack:"Back",
+    btnResetLb:"Reset list",
+    lbTitle:"Leaderboard — {lvl}",
+    noScores:"No scores yet",
+    thPlayer:"Player",
+    thScore:"Score",
+    thStreak:"Streak",
+    styleTitle:"Theme & Background",
+    themeDark:"Dark theme",
+    themeBoard:"Board (green)",
+    pickImg:"Choose your background image from device:",
+    clearImg:"Remove background image",
+    bgRemoved:"Background image removed.",
+    bgSet:"Background image applied.",
+    bgErr:"Could not load image.",
+    rulesTitle:"Rules & Scoring",
+    rulesHtml:"• 20 questions per round: checkouts <strong>40–170</strong> + <strong>Setup up to 250</strong> in the final stage.<br>• For checkouts (40–170): subtract thrown darts and finish on <strong>Double (D1–D20)</strong> or <strong>BULL (50)</strong>.<br>• For <strong>Setup up to 250</strong> (171–250): throw darts to leave a valid checkout <strong>≤ 170</strong> without a bogey number (169, 168, 166, 165, 163, 162, 159).<br>• Points: <strong>10</strong> base + half remaining seconds + stage bonus, multiplied by level (Amateur ×1, Semi-Pro ×1.5, Pro ×2).",
+    qInfo:"Question: {cur} / 20",
+    stageEasy:"Warm-up",
+    stageMid:"Medium",
+    stageHard:"Advanced",
+    stageFinish:"Finishing",
+    startHint:"Tap <strong>Start</strong> to begin timer",
+    btnStart:"Start",
+    startLabel:"START SCORE",
+    setupStartLabel:"SETUP UP TO 250 (REMAINING)",
+    thrownLabel:"Thrown",
+    setupGoalText:"Drop to a valid checkout ≤ 170 (no bogey)",
+    btnClear:"Clear",
+    btnConfirm:"Confirm",
+    readyFb:"Ready. Tap <strong>Start</strong> when you want to run the timer.",
+    clockStarted:"Timer started ({sec}s).",
+    okWord:"CORRECT",
+    errWord:"WRONG",
+    timeUp:"Time is up!",
+    roundDone:"Round 20/20 finished! Total score: <strong>{pts}</strong>, best streak: <strong>{best}</strong>. New round has fresh combinations — tap <strong>Start</strong> to begin.",
+    correctFb:"Correct! Remaining {rem}, checkout {darts} (+{add}).",
+    correctSetupFb:"Great setup! From {start} you scored {sum} ({darts}) to leave a clean checkout of <strong>{left}</strong> (+{add}).",
+    wrongSum:"Not correct! Your input is {sum}, remaining is {rem}.",
+    wrongFin:"Not correct! Total is {sum}, but the last dart must be Double or BULL.",
+    wrongDetail:"<br>Exact math: <strong>{start} - {thrownSum} = {rem}</strong>. Valid checkout: <strong>{ex}</strong>.",
+    setupErrHigh:"Not correct! From {start} you scored {sum}, leaving <strong>{left}</strong> (must be ≤ 170 for a checkout).",
+    setupErrBogey:"Not correct! From {start} you scored {sum}, leaving bogey number <strong>{left}</strong> (no 3-dart checkout).",
+    setupErrLow:"Not correct! From {start} you scored {sum}, leaving <strong>{left}</strong> (invalid remainder).",
+    setupDetail:"<br>Example valid setup: <strong>{ex}</strong> (leaves <strong>{target}</strong> for checkout)."
+  },
+  de:{
+    docTitle:"Darts Checkout Training",
+    appTitle:"DARTS TRAINING",
+    hud:"Punkte: {pts} | Serie: {streak}",
+    nickPh:"Spitzname...",
+    defaultPlayer:"Spieler 1",
+    btnStyle:"Design",
+    btnLb:"Rangliste",
+    btnRules:"Regeln",
+    btnBack:"Zurück",
+    btnResetLb:"Liste leeren",
+    lbTitle:"Rangliste — {lvl}",
+    noScores:"Keine Einträge",
+    thPlayer:"Spieler",
+    thScore:"Punkte",
+    thStreak:"Serie",
+    styleTitle:"Design & Hintergrund",
+    themeDark:"Dunkel",
+    themeBoard:"Board (Grün)",
+    pickImg:"Eigenes Hintergrundbild vom Gerät wählen:",
+    clearImg:"Hintergrundbild entfernen",
+    bgRemoved:"Hintergrundbild entfernt.",
+    bgSet:"Hintergrundbild gesetzt.",
+    bgErr:"Bild konnte nicht geladen werden.",
+    rulesTitle:"Regeln & Punkte",
+    rulesHtml:"• 20 Fragen pro Runde: Finishes <strong>40–170</strong> + <strong>Setup bis 250</strong> im Finale.<br>• Bei Finishes (40–170): Geworfene Darts abziehen und mit <strong>Double (D1–D20)</strong> oder <strong>BULL (50)</strong> ausmachen.<br>• Bei <strong>Setup bis 250</strong> (171–250): Darts eingeben, um ein gültiges Finish <strong>≤ 170</strong> ohne Bogey-Zahl (169, 168, 166, 165, 163, 162, 159) zu stellen.<br>• Punkte: <strong>10</strong> Basis + halbe Restzeit + Phasenbonus, mal Level (Amateur ×1, Semi-Pro ×1.5, Pro ×2).",
+    qInfo:"Frage: {cur} / 20",
+    stageEasy:"Aufwärmen",
+    stageMid:"Mittel",
+    stageHard:"Fortgeschritten",
+    stageFinish:"Finish",
+    startHint:"Klicke auf <strong>Start</strong> für den Timer",
+    btnStart:"Start",
+    startLabel:"STARTWERT",
+    setupStartLabel:"SETUP BIS 250 (RESTWERT)",
+    thrownLabel:"Geworfen",
+    setupGoalText:"Auf gültiges Finish ≤ 170 stellen (kein Bogey)",
+    btnClear:"Löschen",
+    btnConfirm:"Bestätigen",
+    readyFb:"Bereit. Drücke <strong>Start</strong>, um den Timer zu starten.",
+    clockStarted:"Timer gestartet ({sec}s).",
+    okWord:"RICHTIG",
+    errWord:"FALSCH",
+    timeUp:"Zeit abgelaufen!",
+    roundDone:"Runde 20/20 beendet! Gesamtpunkte: <strong>{pts}</strong>, beste Serie: <strong>{best}</strong>. Neue Runde hat frische Aufgaben — klicke auf <strong>Start</strong>.",
+    correctFb:"Richtig! Rest {rem}, Finish {darts} (+{add}).",
+    correctSetupFb:"Starkes Setup! Von {start} hast du {sum} ({darts}) geworfen und <strong>{left}</strong> als Finish gestellt (+{add}).",
+    wrongSum:"Nicht richtig! Deine Eingabe ergibt {sum}, Rest ist {rem}.",
+    wrongFin:"Nicht richtig! Summe ist {sum}, aber der letzte Dart muss Double oder BULL sein.",
+    wrongDetail:"<br>Richtige Rechnung: <strong>{start} - {thrownSum} = {rem}</strong>. Gültiges Finish: <strong>{ex}</strong>.",
+    setupErrHigh:"Nicht richtig! Von {start} hast du {sum} geworfen, Rest <strong>{left}</strong> (muss ≤ 170 für ein Finish sein).",
+    setupErrBogey:"Nicht richtig! Von {start} hast du {sum} geworfen, Rest ist die Bogey-Zahl <strong>{left}</strong> (kein 3-Dart-Finish).",
+    setupErrLow:"Nicht richtig! Von {start} hast du {sum} geworfen, Rest <strong>{left}</strong> (ungültiger Rest).",
+    setupDetail:"<br>Beispiel für gutes Setup: <strong>{ex}</strong> (lässt <strong>{target}</strong> zum Ausmachen)."
+  }
+};
+
+var LVL={
+  amater:{n:{hr:"Amater",en:"Amateur",de:"Amateur"},s:30,m:1},
+  semi:{n:{hr:"Semi-Pro",en:"Semi-Pro",de:"Semi-Pro"},s:20,m:1.5},
+  pro:{n:{hr:"Pro",en:"Pro",de:"Pro"},s:15,m:2}
+};
+
+var EASY_THROWS=["20, 20, 14","18, 20, 12","20, 16, 10","15, 20, 18","25, 20, 10","14, 16, 20","19, 19, 12","20, 12, 18","16, 16, 14","25, 15, 10"];
+var MID_THROWS=["T20, 20, 10","T20, 18, 12","T19, 20, 14","T18, 20, 16","T20, 15, 15","T17, 20, 18","T20, T18, 10","T19, T19, 12","T20, 25, 10","T16, 20, 20"];
+var HARD_THROWS=["T20, T20, 20","T20, T20, 18","T20, T19, 20","T19, T19, 20","T20, T18, 20","T20, T20, 15","T19, T20, 19","T18, T20, 20","T20, T17, 20","T19, T18, 20"];
+
+var EASY_REMS=[
+  {rem:40,ex:"D20"},{rem:42,ex:"D21"},{rem:44,ex:"D22"},{rem:45,ex:"D20 5"},
+  {rem:48,ex:"D24"},{rem:50,ex:"BULL"},{rem:52,ex:"D20 12"},{rem:54,ex:"T18"},
+  {rem:56,ex:"D20 16"},{rem:60,ex:"D20 20"},{rem:62,ex:"D20 22"},{rem:64,ex:"T16 D8"},
+  {rem:65,ex:"25 D20"},{rem:66,ex:"D20 26"},{rem:68,ex:"D20 28"},{rem:70,ex:"T20 D5"}
+];
+var MID_REMS=[
+  {rem:72,ex:"D20 D16"},{rem:74,ex:"T14 D16"},{rem:75,ex:"25 D25"},{rem:76,ex:"T20 D8"},
+  {rem:78,ex:"T18 D12"},{rem:80,ex:"T20 D10"},{rem:81,ex:"T19 D12"},{rem:82,ex:"BULL D16"},
+  {rem:84,ex:"T20 D12"},{rem:85,ex:"T15 D20"},{rem:88,ex:"T20 D14"},{rem:90,ex:"T20 D15"},
+  {rem:92,ex:"T20 D16"},{rem:95,ex:"T19 D19"},{rem:96,ex:"T20 D18"},{rem:100,ex:"T20 D20"}
+];
+var HARD_REMS=[
+  {rem:101,ex:"T17 10 D20"},{rem:104,ex:"T18 10 D20"},{rem:105,ex:"T20 13 D16"},{rem:108,ex:"T20 16 D16"},
+  {rem:110,ex:"T20 BULL"},{rem:112,ex:"T20 12 D20"},{rem:115,ex:"T20 15 D20"},{rem:120,ex:"T20 20 D20"},
+  {rem:121,ex:"T20 T11 D14"},{rem:124,ex:"T20 T16 D8"},{rem:125,ex:"25 T20 D20"},{rem:126,ex:"T19 T19 D6"},
+  {rem:130,ex:"T20 T20 D5"},{rem:135,ex:"BULL T15 D20"},{rem:140,ex:"T20 T20 D10"},{rem:160,ex:"T20 T20 D20"},
+  {rem:170,ex:"T20 T20 BULL"}
+];
+
+var SETUP_QUESTIONS=[
+  {mode:"setup",stCode:"finish",start:250,ex:"T20 20 BULL",target:120},
+  {mode:"setup",stCode:"finish",start:245,ex:"T20 20 25",target:140},
+  {mode:"setup",stCode:"finish",start:240,ex:"T20 20 20",target:140},
+  {mode:"setup",stCode:"finish",start:235,ex:"T20 20 15",target:140},
+  {mode:"setup",stCode:"finish",start:230,ex:"T20 20 10",target:140},
+  {mode:"setup",stCode:"finish",start:225,ex:"T20 25 20",target:120},
+  {mode:"setup",stCode:"finish",start:220,ex:"T20 20 20",target:120},
+  {mode:"setup",stCode:"finish",start:215,ex:"T20 15 20",target:120},
+  {mode:"setup",stCode:"finish",start:210,ex:"T20 20 10",target:120},
+  {mode:"setup",stCode:"finish",start:205,ex:"T20 25 20",target:100},
+  {mode:"setup",stCode:"finish",start:200,ex:"T20 20 20",target:100},
+  {mode:"setup",stCode:"finish",start:195,ex:"T20 15 20",target:100},
+  {mode:"setup",stCode:"finish",start:190,ex:"T20 20 10",target:100},
+  {mode:"setup",stCode:"finish",start:185,ex:"T20 25 20",target:80},
+  {mode:"setup",stCode:"finish",start:180,ex:"T20 20 20",target:80},
+  {mode:"setup",stCode:"finish",start:175,ex:"T20 15 20",target:80}
+];
+
+var prefs=loadPrefs();
+var curLang=prefs.lang||"hr";
+var curTheme=prefs.theme||"dark";
+var roundPool=[];
+var curLvl="amater",qIdx=0,pts=0,streak=0,bestStreak=0,mod="",darts=[],secLeft=30,running=false,locked=false,timer=null,nxt=null,lastOkState=null;
+var boards=loadBoardsFromStorage();
+
+function el(id){return document.getElementById(id)}
+function t(key,vars){
+  var dict=I18N[curLang]||I18N.hr;
+  var str=dict[key]!=null?dict[key]:(I18N.hr[key]||"");
+  if(vars){
+    for(var k in vars){
+      if(vars.hasOwnProperty(k)){
+        str=str.split("{"+k+"}").join(String(vars[k]));
+      }
+    }
+  }
+  return str;
+}
+function loadPrefs(){
+  try{
+    if(!window.localStorage)return{};
+    var raw=window.localStorage.getItem(PREFS_KEY);
+    return raw?JSON.parse(raw):{};
+  }catch(e){return{}}
+}
+function savePrefs(){
+  try{
+    if(window.localStorage){
+      window.localStorage.setItem(PREFS_KEY,JSON.stringify({lang:curLang,theme:curTheme}));
+    }
+  }catch(e){}
+}
+function loadBoardsFromStorage(){
+  var empty={amater:[],semi:[],pro:[]};
+  try{
+    if(!window.localStorage)return empty;
+    var raw=window.localStorage.getItem(STORAGE_KEY);
+    if(!raw)return empty;
+    var parsed=JSON.parse(raw);
+    return {
+      amater:Array.isArray(parsed.amater)?parsed.amater:[],
+      semi:Array.isArray(parsed.semi)?parsed.semi:[],
+      pro:Array.isArray(parsed.pro)?parsed.pro:[]
+    };
+  }catch(e){
+    return empty;
+  }
+}
+function persistBoards(){
+  try{
+    if(window.localStorage){
+      window.localStorage.setItem(STORAGE_KEY,JSON.stringify(boards));
+    }
+  }catch(e){}
+}
+function clearBoardLvl(){
+  boards[curLvl]=[];
+  persistBoards();
+  drawLb();
+}
+function applyTheme(themeName){
+  curTheme=themeName==="board"?"board":"dark";
+  document.body.className=document.body.className.replace(/\btheme-board\b/g,"").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+  if(curTheme==="board"){
+    document.body.className=(document.body.className?document.body.className+" ":"")+"theme-board";
+  }
+  savePrefs();
+}
+function applySavedBg(){
+  try{
+    if(!window.localStorage)return;
+    var dataUrl=window.localStorage.getItem(BG_KEY);
+    if(dataUrl){
+      document.body.style.setProperty("--bg-image","url('"+dataUrl+"')");
+      if(document.body.className.indexOf("has-custom-bg")===-1){
+        document.body.className=(document.body.className?document.body.className+" ":"")+"has-custom-bg";
+      }
+    }else{
+      document.body.style.setProperty("--bg-image","none");
+      document.body.className=document.body.className.replace(/\bhas-custom-bg\b/g,"").replace(/\s+/g," ").replace(/^\s+|\s+$/g,"");
+    }
+  }catch(e){}
+}
+function handleBgFile(input){
+  if(!input||!input.files||!input.files[0])return;
+  var file=input.files[0];
+  if(typeof FileReader==="undefined")return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    var res=ev&&ev.target?ev.target.result:null;
+    if(!res)return;
+    try{
+      if(window.localStorage){
+        window.localStorage.setItem(BG_KEY,String(res));
+      }
+      applySavedBg();
+      el("fb").innerHTML=t("bgSet");
+    }catch(e){
+      document.body.style.setProperty("--bg-image","url('"+String(res)+"')");
+      if(document.body.className.indexOf("has-custom-bg")===-1){
+        document.body.className=(document.body.className?document.body.className+" ":"")+"has-custom-bg";
+      }
+      el("fb").innerHTML=t("bgSet");
+    }
+  };
+  reader.onerror=function(){
+    el("fb").innerHTML=t("bgErr");
+  };
+  reader.readAsDataURL(file);
+}
+function clearCustomBg(){
+  try{
+    if(window.localStorage)window.localStorage.removeItem(BG_KEY);
+  }catch(e){}
+  if(el("bgFileInput"))el("bgFileInput").value="";
+  applySavedBg();
+  el("fb").innerHTML=t("bgRemoved");
+}
+function stageLabel(code){
+  if(code==="easy")return t("stageEasy");
+  if(code==="mid")return t("stageMid");
+  if(code==="hard")return t("stageHard");
+  return t("stageFinish");
+}
+function renderQuestionCard(q){
+  var card=el("scoreCard");
+  if(q.mode==="setup"){
+    if(card)card.className="card setup-mode";
+    el("startLabel").textContent=t("setupStartLabel");
+    el("startVal").textContent=q.start;
+    el("thrownRow").innerHTML=t("setupGoalText");
+  }else{
+    if(card)card.className="card";
+    el("startLabel").textContent=t("startLabel");
+    el("startVal").textContent=q.start;
+    el("thrownRow").innerHTML='<span id="thrownLabel">'+t("thrownLabel")+'</span>: <span id="thrownVal">'+q.th+'</span>';
+  }
+}
+function applyTexts(){
+  document.documentElement.lang=curLang;
+  document.title=t("docTitle");
+  if(el("langSel"))el("langSel").value=curLang;
+  el("appTitle").textContent=t("appTitle");
+  el("hud").textContent=t("hud",{pts:pts,streak:streak});
+  el("nick").placeholder=t("nickPh");
+  el("btnStyle").textContent=t("btnStyle");
+  el("btnLb").textContent=t("btnLb");
+  el("btnRules").textContent=t("btnRules");
+  el("btnBackStyle").textContent=t("btnBack");
+  el("btnBackLb").textContent=t("btnBack");
+  el("btnBackRules").textContent=t("btnBack");
+  el("btnResetLb").textContent=t("btnResetLb");
+  el("thPlayer").textContent=t("thPlayer");
+  el("thScore").textContent=t("thScore");
+  el("thStreak").textContent=t("thStreak");
+  el("styleTitle").textContent=t("styleTitle");
+  el("themeDarkBtn").textContent=t("themeDark");
+  el("themeBoardBtn").textContent=t("themeBoard");
+  el("pickImgLabel").textContent=t("pickImg");
+  el("clearImgBtn").textContent=t("clearImg");
+  el("rulesTitle").textContent=t("rulesTitle");
+  el("rulesBody").innerHTML=t("rulesHtml");
+  el("startHint").innerHTML=t("startHint");
+  el("btnStart").textContent=t("btnStart");
+  el("btnClear").textContent=t("btnClear");
+  el("btnConfirm").textContent=t("btnConfirm");
+  el("b-amater").textContent=LVL.amater.n[curLang]+" ("+LVL.amater.s+"s)";
+  el("b-semi").textContent=LVL.semi.n[curLang]+" ("+LVL.semi.s+"s)";
+  el("b-pro").textContent=LVL.pro.n[curLang]+" ("+LVL.pro.s+"s)";
+  if(roundPool.length){
+    var q=roundPool[qIdx%roundPool.length];
+    el("qInfo").textContent=t("qInfo",{cur:qIdx+1});
+    el("stageInfo").textContent=stageLabel(q.stCode);
+    renderQuestionCard(q);
+  }
+  if(lastOkState===true&&el("rezultatOznaka").textContent){
+    el("rezultatOznaka").textContent=t("okWord");
+  }else if(lastOkState===false&&el("rezultatOznaka").textContent){
+    el("rezultatOznaka").textContent=t("errWord");
+  }
+  if(!running&&!locked&&qIdx===0&&pts===0){
+    el("fb").innerHTML=t("readyFb");
+  }
+  drawLb();
+}
+function setLang(lang){
+  if(!I18N[lang])lang="hr";
+  curLang=lang;
+  savePrefs();
+  applyTexts();
+}
+function escapeHtml(txt){
+  return String(txt)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+function randItem(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function valD(x){
+  if(!x)return 0;
+  var clean=x.replace(/^\s+|\s+$/g,"");
+  if(clean==="BULL")return 50;
+  if(clean.charAt(0)==="T")return parseInt(clean.slice(1),10)*3;
+  if(clean.charAt(0)==="D")return parseInt(clean.slice(1),10)*2;
+  return parseInt(clean,10)||0;
+}
+function sumThrowsText(th){
+  var parts=th.split(","),s=0;
+  for(var i=0;i<parts.length;i++)s+=valD(parts[i]);
+  return s;
+}
+function makeQuestion(stCode,throwList,remList){
+  var th=randItem(throwList);
+  var rObj=randItem(remList);
+  return {mode:"checkout",stCode:stCode,start:rObj.rem+sumThrowsText(th),th:th,ex:rObj.ex};
+}
+function buildRoundPool(){
+  var list=[],i;
+  for(i=0;i<5;i++)list.push(makeQuestion("easy",EASY_THROWS,EASY_REMS));
+  for(i=0;i<7;i++)list.push(makeQuestion("mid",MID_THROWS,MID_REMS));
+  for(i=0;i<4;i++)list.push(makeQuestion("hard",HARD_THROWS,HARD_REMS));
+  for(i=0;i<4;i++){
+    if(i%2===1){
+      var sq=randItem(SETUP_QUESTIONS);
+      list.push({mode:"setup",stCode:"finish",start:sq.start,ex:sq.ex,target:sq.target});
+    }else{
+      list.push(makeQuestion("finish",HARD_THROWS,HARD_REMS));
+    }
+  }
+  roundPool=list;
+}
+function clearT(){if(timer){clearInterval(timer);timer=null}if(nxt){clearTimeout(nxt);nxt=null}}
+function drawSat(){
+  var s=el("sat");
+  if(!s)return;
+  s.textContent=Math.max(0,secLeft)+"s";
+  s.className=running?"timer on":"timer";
+}
+function startClock(){
+  if(timer){clearInterval(timer);timer=null}
+  if(nxt){clearTimeout(nxt);nxt=null}
+  running=true;
+  locked=false;
+  secLeft=LVL[curLvl].s;
+  var sb=el("startBox");
+  if(sb)sb.style.display="none";
+  drawSat();
+  el("fb").innerHTML=t("clockStarted",{sec:secLeft});
+  timer=setInterval(function(){
+    if(!running||locked)return;
+    secLeft=secLeft-1;
+    drawSat();
+    if(secLeft<=0){
+      clearInterval(timer);
+      timer=null;
+      running=false;
+      wrongMsg(t("timeUp"));
+    }
+  },1000);
+}
+function prikaziKratko(ok){
+  var r=el("rezultatOznaka");
+  if(!r)return;
+  lastOkState=ok;
+  r.textContent=ok?t("okWord"):t("errWord");
+  r.style.color=ok?"#4ade80":"#f87171";
+  setTimeout(function(){
+    if(el("rezultatOznaka")){
+      el("rezultatOznaka").textContent="";
+      lastOkState=null;
+    }
+  },1000);
+}
+function pickMod(m){
+  mod=m;
+  el("mS").style.outline=m===""?"2px solid #fbbf24":"none";
+  el("mT").style.outline=m==="T"?"2px solid #fbbf24":"none";
+  el("mD").style.outline=m==="D"?"2px solid #fbbf24":"none";
+}
+function drawDarts(){el("ansBox").textContent=darts.length?darts.join(" "):"—"}
+function addD(x){if(locked||darts.length>=3)return;darts.push(x);drawDarts()}
+function addN(n){if(locked)return;addD(mod+n);pickMod("")}
+function clrD(){if(locked)return;darts=[];pickMod("");drawDarts()}
+function isFin(x){return x==="BULL"||x.charAt(0)==="D"}
+function getRemForQ(q){return q.start-sumThrowsText(q.th)}
+function isValidCheckoutTarget(left){
+  return left>=2&&left<=170&&!BOGEY_NUMS[left];
+}
+function saveBoard(){
+  if(pts<=0)return;
+  var name=el("nick").value.trim()||t("defaultPlayer");
+  var list=boards[curLvl];
+  var found=null;
+  for(var i=0;i<list.length;i++){if(list[i].name.toLowerCase()===name.toLowerCase())found=list[i]}
+  if(found){found.score=Math.max(found.score,pts);found.streak=Math.max(found.streak,bestStreak);found.name=name}
+  else list.push({name:name,score:pts,streak:bestStreak});
+  list.sort(function(a,b){return b.score-a.score});
+  persistBoards();
+  drawLb();
+}
+function drawLb(){
+  el("lbTitle").textContent=t("lbTitle",{lvl:LVL[curLvl].n[curLang]});
+  var list=boards[curLvl];
+  if(!list.length){el("lbRows").innerHTML="<tr><td colspan='4'>"+t("noScores")+"</td></tr>";return}
+  var h="";
+  for(var i=0;i<list.length;i++){
+    h+="<tr><td>"+(i+1)+".</td><td>"+escapeHtml(list[i].name)+"</td><td><strong>"+list[i].score+"</strong></td><td>"+list[i].streak+"</td></tr>";
+  }
+  el("lbRows").innerHTML=h;
+}
+function openTab(tabName){
+  el("stylePanel").className=tabName==="style"?"panel show":"panel";
+  el("lbPanel").className=tabName==="lb"?"panel show":"panel";
+  el("rulesPanel").className=tabName==="rules"?"panel show":"panel";
+  el("gameBox").className=tabName==="game"?"":"hide";
+}
+function loadQ(i,auto){
+  clearT();locked=false;qIdx=i;
+  if(!roundPool.length)buildRoundPool();
+  var q=roundPool[qIdx%roundPool.length];
+  el("qInfo").textContent=t("qInfo",{cur:qIdx+1});
+  el("stageInfo").textContent=stageLabel(q.stCode);
+  el("rezultatOznaka").textContent="";
+  lastOkState=null;
+  renderQuestionCard(q);
+  darts=[];pickMod("");drawDarts();
+  secLeft=LVL[curLvl].s;running=Boolean(auto);
+  var sb=el("startBox");
+  if(sb)sb.style.display=running?"none":"flex";
+  drawSat();
+  if(running)startClock();
+}
+function afterQ(){
+  if(qIdx+1>=20){
+    clearT();running=false;drawSat();saveBoard();
+    el("fb").innerHTML=t("roundDone",{pts:pts,best:bestStreak});
+    qIdx=0;pts=0;streak=0;bestStreak=0;el("hud").textContent=t("hud",{pts:0,streak:0});
+    buildRoundPool();
+    loadQ(0,false);
+  }else{
+    loadQ(qIdx+1,true);
+  }
+}
+function awardPoints(feedbackHtml){
+  clearT();locked=true;
+  var bonus=Math.floor((qIdx+1)/5)*2+Math.max(1,Math.round(secLeft/2));
+  var add=Math.round((10+bonus)*LVL[curLvl].m);
+  pts+=add;streak++;if(streak>bestStreak)bestStreak=streak;
+  el("hud").textContent=t("hud",{pts:pts,streak:streak});
+  saveBoard();
+  prikaziKratko(true);
+  el("fb").innerHTML=feedbackHtml.split("{add}").join(String(add));
+  nxt=setTimeout(afterQ,1250);
+}
+function sendD(){
+  if(locked||!darts.length)return;
+  var sum=0,last=darts[darts.length-1];
+  for(var i=0;i<darts.length;i++)sum+=valD(darts[i]);
+  var q=roundPool[qIdx%roundPool.length];
+
+  if(q.mode==="setup"){
+    var left=q.start-sum;
+    if(isValidCheckoutTarget(left)){
+      awardPoints(t("correctSetupFb",{start:q.start,sum:sum,darts:darts.join(" "),left:left}));
+    }else if(left>170){
+      wrongMsg(t("setupErrHigh",{start:q.start,sum:sum,left:left}));
+    }else if(BOGEY_NUMS[left]){
+      wrongMsg(t("setupErrBogey",{start:q.start,sum:sum,left:left}));
+    }else{
+      wrongMsg(t("setupErrLow",{start:q.start,sum:sum,left:left}));
+    }
+    return;
+  }
+
+  var rem=getRemForQ(q);
+  if(sum===rem&&isFin(last)){
+    awardPoints(t("correctFb",{rem:rem,darts:darts.join(" ")}));
+  }else{
+    var msg;
+    if(sum!==rem){
+      msg=t("wrongSum",{sum:sum,rem:rem});
+    }else{
+      msg=t("wrongFin",{sum:sum});
+    }
+    wrongMsg(msg);
+  }
+}
+function wrongMsg(msgText){
+  clearT();locked=true;streak=0;el("hud").textContent=t("hud",{pts:pts,streak:0});
+  var q=roundPool[qIdx%roundPool.length];
+  prikaziKratko(false);
+  if(q.mode==="setup"){
+    el("fb").innerHTML=msgText+t("setupDetail",{ex:q.ex,target:q.target});
+  }else{
+    var thrownSum=sumThrowsText(q.th);
+    var rem=getRemForQ(q);
+    el("fb").innerHTML=msgText+t("wrongDetail",{start:q.start,thrownSum:thrownSum,rem:rem,ex:q.ex});
+  }
+  nxt=setTimeout(afterQ,2500);
+}
+function setLvl(k){
+  curLvl=k;
+  el("b-amater").className=k==="amater"?"act":"";
+  el("b-semi").className=k==="semi"?"act":"";
+  el("b-pro").className=k==="pro"?"act":"";
+  clearT();running=false;qIdx=0;pts=0;streak=0;bestStreak=0;
+  el("hud").textContent=t("hud",{pts:0,streak:0});
+  buildRoundPool();
+  drawLb();loadQ(0,false);
+}
+window.onload=function(){
+  applyTheme(curTheme);
+  applySavedBg();
+  buildRoundPool();
+  applyTexts();
+  loadQ(0,false);
+};
+</script>
+</body>
+</html>
